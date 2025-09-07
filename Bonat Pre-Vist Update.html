@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bonat Loyalty - Interactive Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: A dashboard-centric single-page application is chosen for optimal usability. The structure prioritizes immediate access to the most current, high-level data (2025 Q1) on a main 'Dashboard' view. Users can then navigate via a top bar to thematic sections: 'Financial Deep Dive' for historical trend analysis, 'Investment Profile' for deal-specific data, and 'Company Info' for qualitative details. This non-linear structure allows stakeholders (e.g., investors, analysts) to quickly find information relevant to their role, rather than scrolling through a linear report. The flow is designed for quick assessment first, followed by self-directed, in-depth exploration. -->
+    <!-- Visualization & Content Choices: 
+        - Dashboard (Q1 2025): Goal: Inform (Current Health). Viz: Key stats presented in large-font 'Stat Cards' for immediate impact. A Donut chart (Chart.js) breaks down operating expenses for quick proportional understanding. Interaction: Hover tooltips on charts. Justification: This provides a rapid, high-level summary for executives.
+        - Financial Deep Dive: Goal: Compare (Trends over time). Viz: A single, dynamic Bar Chart (Chart.js) to compare core financials (Revenue, Profit, Loss) across years. Buttons control the displayed data. Another Bar chart shows ARR/Subscription growth. Interaction: User clicks buttons to update the chart's displayed metric. Justification: This interactive comparison is more engaging and insightful than static tables, allowing users to focus on one trend at a time.
+        - Investment Profile: Goal: Inform (Deal Structure). Viz: A Bar chart (Chart.js) visualizes valuation growth (Pre-money to current). Stat cards highlight key investment metrics (MOIC, Stake). Justification: Visually represents investment growth, which is more impactful than text alone.
+        - Company Info: Goal: Organize (Qualitative Data). Viz: A Donut chart (Chart.js) shows the 2023 team composition. Justification: A simple visual breakdown of the team structure is easier to digest than a text list.
+        - Library/Method: All charts use Chart.js rendered on Canvas elements, ensuring no SVG is used.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8;
+            color: #333;
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-button.active {
+            border-bottom-color: #A58258;
+            color: #A58258;
+        }
+        .nav-button:hover {
+            color: #A58258;
+        }
+        .stat-card {
+            background-color: #FFFFFF;
+            border: 1px solid #EAEAEA;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.07);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="min-h-screen">
+        <!-- Header -->
+        <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-10 border-b border-gray-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center h-16">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-[#A58258] rounded-full flex items-center justify-center text-white text-xl font-bold">
+                            B
+                        </div>
+                        <h1 class="text-2xl font-bold text-gray-800">Bonat Loyalty</h1>
+                    </div>
+                    <div class="hidden md:block">
+                        <nav class="flex items-center space-x-4">
+                            <button data-target="dashboard" class="nav-button active px-3 py-2 text-sm font-medium">Dashboard</button>
+                            <button data-target="financials" class="nav-button px-3 py-2 text-sm font-medium">Financial Deep Dive</button>
+                            <button data-target="investment" class="nav-button px-3 py-2 text-sm font-medium">Investment Profile</button>
+                            <button data-target="company" class="nav-button px-3 py-2 text-sm font-medium">Company Info</button>
+                        </nav>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-gray-500">Last Update</p>
+                        <p class="text-sm font-semibold text-gray-700">May 27, 2025</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="content-section space-y-8">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight text-gray-900">Q1 2025 Dashboard</h2>
+                    <p class="mt-2 text-lg text-gray-600">A high-level overview of Bonat's most recent performance and current standing. This section provides at-a-glance metrics for a quick health check.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="stat-card">
+                        <p class="text-sm font-medium text-gray-500">Monthly Recurring Revenue</p>
+                        <p class="mt-1 text-3xl font-semibold text-gray-900">SAR 240.3K</p>
+                    </div>
+                    <div class="stat-card">
+                        <p class="text-sm font-medium text-gray-500">Annualized Run Rate</p>
+                        <p class="mt-1 text-3xl font-semibold text-gray-900">SAR 2.88M</p>
+                    </div>
+                    <div class="stat-card">
+                        <p class="text-sm font-medium text-gray-500">LTV:CAC Ratio</p>
+                        <p class="mt-1 text-3xl font-semibold text-gray-900">2.21</p>
+                    </div>
+                    <div class="stat-card bg-amber-50 border-amber-200">
+                        <p class="text-sm font-medium text-amber-600">Cash Runway</p>
+                        <p class="mt-1 text-3xl font-semibold text-amber-800">~4.4 months</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                    <div class="lg:col-span-3 stat-card">
+                        <h3 class="text-lg font-medium text-gray-900">Investor Summary</h3>
+                        <p class="mt-4 text-gray-600">Bonat Loyalty is a high-priority portfolio company for RZM, with strong potential in the enterprise loyalty SaaS space. The company demonstrates consistent ARR/MRR growth, expanding customer base, and resilient gross margins despite high operating expenses and net losses. Its cash position and fundraising history provide short-term runway, but further capital raising will be crucial for sustained scaling. Backed by strong institutional investors, Bonat has credibility and market access. Continued monitoring of burn rate, churn, and fundraising progress will be critical.</p>
+                    </div>
+                    <div class="lg:col-span-2 stat-card">
+                        <h3 class="text-lg font-medium text-gray-900 mb-2">Q1 2025 Operating Expenses</h3>
+                        <div class="chart-container !h-64 md:!h-64">
+                            <canvas id="expensesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Financials Section -->
+            <section id="financials" class="content-section space-y-8 hidden">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight text-gray-900">Financial Deep Dive</h2>
+                    <p class="mt-2 text-lg text-gray-600">Explore and compare financial performance and key growth metrics across different periods. Use the buttons to switch between different financial views.</p>
+                </div>
+
+                <div class="stat-card">
+                    <h3 class="text-lg font-medium text-gray-900">Historical Performance Comparison</h3>
+                    <div class="mt-4 chart-container">
+                        <canvas id="financialsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <h3 class="text-lg font-medium text-gray-900">Growth Metrics Trend</h3>
+                     <div class="mt-4 chart-container">
+                        <canvas id="growthChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Investment Section -->
+            <section id="investment" class="content-section space-y-8 hidden">
+                <div>
+                    <h2 class="text-3xl font-bold tracking-tight text-gray-900">Investment Profile</h2>
+                    <p class="mt-2 text-lg text-gray-600">Details on the deal structure, valuation progression, and key stakeholders. This section outlines the financial journey and backing of the company.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="stat-card">
+                        <p class="text-sm font-medium text-gray-500">Post-Money Valuation (Seed)</p>
+                        <p class="mt-1 text-3xl font-semibold text-gray-900">SAR 13M</p>
+                    </div>
+                    <div class="stat-card">
+                        <p class="text-sm font-medium text-gray-500">Total RZM Investment</p>
+                        <p class="mt-1 text-3xl font-semibold text-gray-900">SAR 0.55M</p>
+                    </div>
+                    <div class="stat-card">
+                        <p class="text-sm font-medium text-gray-500">RZM Ownership</p>
+                        <p class="mt-1 text-3xl font-semibold text-gray-900">2.82%</p>
+                    </div>
+                     <div class="stat-card">
+                        <p class="text-sm font-medium text-gray-500">RZM Stake Market Value</p>
+                        <p class="mt-1 text-3xl font-semibold text-gray-900">SAR 0.873M</p>
+                    </div>
+                    <div class="stat-card">
+                        <p class="text-sm font-medium text-gray-500">MOIC (Current)</p>
+                        <p class="mt-1 text-3xl font-semibold text-gray-900">1.59x</p>
+                    </div>
+                    <div class="stat-card">
+                        <p class="text-sm font-medium text-gray-500">Annualized Return</p>
+                        <p class="mt-1 text-3xl font-semibold text-gray-900">11.25%</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="stat-card">
+                        <h3 class="text-lg font-medium text-gray-900">Valuation Growth (SAR)</h3>
+                        <div class="mt-4 chart-container">
+                            <canvas id="valuationChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <h3 class="text-lg font-medium text-gray-900">Key Investors</h3>
+                        <ul class="mt-4 space-y-3">
+                            <li class="flex items-center"><span class="w-2 h-2 bg-[#A58258] rounded-full mr-3"></span>RZM Investment</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-[#A58258] rounded-full mr-3"></span>Saudi Aramco Ventures</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-[#A58258] rounded-full mr-3"></span>SVC</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-[#A58258] rounded-full mr-3"></span>Impact46</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-[#A58258] rounded-full mr-3"></span>Rua SPV</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Company Section -->
+            <section id="company" class="content-section space-y-8 hidden">
+                 <div>
+                    <h2 class="text-3xl font-bold tracking-tight text-gray-900">Company Information</h2>
+                    <p class="mt-2 text-lg text-gray-600">An overview of Bonat's business, team structure, and strategic objectives, providing context to its operations and goals.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="stat-card">
+                        <h3 class="text-lg font-medium text-gray-900">General Overview</h3>
+                        <div class="mt-4 text-sm text-gray-600 space-y-2">
+                            <p><strong>Founder:</strong> Saud Binsaeed</p>
+                            <p><strong>Industry:</strong> Loyalty solutions for F&B and retail</p>
+                            <p><strong>Business Model:</strong> Subscription-based SaaS</p>
+                            <p><strong>Operations:</strong> Saudi Arabia</p>
+                        </div>
+                        <h3 class="text-lg font-medium text-gray-900 mt-6">Strategic Objectives</h3>
+                         <ul class="mt-4 space-y-2 text-sm text-gray-600 list-disc list-inside">
+                            <li>Meet the team & Get recent updates</li>
+                            <li>Open doors for sales & Support fundraising</li>
+                            <li>Create community for portfolio companies</li>
+                        </ul>
+                    </div>
+                     <div class="stat-card">
+                        <h3 class="text-lg font-medium text-gray-900 mb-2">2023 Team Composition (31 Employees)</h3>
+                        <div class="chart-container !h-80 md:!h-80">
+                            <canvas id="teamChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const navButtons = document.querySelectorAll('.nav-button');
+            const contentSections = document.querySelectorAll('.content-section');
+
+            const data = {
+                q1_2025: {
+                    revenue: 621000,
+                    grossProfit: 387000,
+                    netLoss: -366000,
+                    opEx: 752000,
+                    ga: 466000,
+                    sm: 155000,
+                    arr: 2880000,
+                    subscriptions: 1710
+                },
+                y_2023: {
+                    revenue: 1630000,
+                    grossProfit: 729000,
+                    netLoss: -3700000,
+                    arr: 1240000,
+                    subscriptions: 1117
+                },
+                q2_2022_ytd: {
+                    revenue: 207781,
+                    grossProfit: 111531,
+                    netLoss: -614297,
+                }
+            };
+
+            const chartColors = {
+                primary: 'rgba(165, 130, 88, 0.8)',
+                primaryHover: 'rgba(165, 130, 88, 1)',
+                secondary: 'rgba(51, 51, 51, 0.7)',
+                secondaryHover: 'rgba(51, 51, 51, 0.9)',
+                tertiary: 'rgba(210, 180, 140, 0.7)',
+                tertiaryHover: 'rgba(210, 180, 140, 0.9)',
+                danger: 'rgba(239, 68, 68, 0.7)',
+                dangerHover: 'rgba(239, 68, 68, 0.9)',
+            };
+            
+            let financialsChartInstance, growthChartInstance, valuationChartInstance, expensesChartInstance, teamChartInstance;
+
+            function setupNavigation() {
+                navButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const targetId = button.dataset.target;
+
+                        navButtons.forEach(btn => btn.classList.remove('active'));
+                        button.classList.add('active');
+
+                        contentSections.forEach(section => {
+                            if (section.id === targetId) {
+                                section.classList.remove('hidden');
+                            } else {
+                                section.classList.add('hidden');
+                            }
+                        });
+                        
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    });
+                });
+            }
+
+            function createExpensesChart() {
+                const ctx = document.getElementById('expensesChart').getContext('2d');
+                if(expensesChartInstance) expensesChartInstance.destroy();
+                expensesChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['General & Admin', 'Sales & Marketing'],
+                        datasets: [{
+                            data: [data.q1_2025.ga, data.q1_2025.sm],
+                            backgroundColor: [chartColors.primary, chartColors.tertiary],
+                            borderColor: '#FDFBF8',
+                            borderWidth: 4,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed !== null) {
+                                            label += new Intl.NumberFormat('en-US', { style: 'currency', currency: 'SAR', minimumFractionDigits: 0 }).format(context.parsed);
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function createFinancialsChart() {
+                const ctx = document.getElementById('financialsChart').getContext('2d');
+                if(financialsChartInstance) financialsChartInstance.destroy();
+                financialsChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Q2 2022 (YTD)', '2023 (Full Year)', 'Q1 2025'],
+                        datasets: [
+                            {
+                                label: 'Revenue',
+                                data: [data.q2_2022_ytd.revenue, data.y_2023.revenue, data.q1_2025.revenue],
+                                backgroundColor: chartColors.primary,
+                            },
+                            {
+                                label: 'Gross Profit',
+                                data: [data.q2_2022_ytd.grossProfit, data.y_2023.grossProfit, data.q1_2025.grossProfit],
+                                backgroundColor: chartColors.tertiary,
+                            },
+                            {
+                                label: 'Net Loss',
+                                data: [data.q2_2022_ytd.netLoss, data.y_2023.netLoss, data.q1_2025.netLoss],
+                                backgroundColor: chartColors.danger,
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: false, ticks: { callback: value => `SAR ${value/1000}k`} } },
+                        plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false } }
+                    }
+                });
+            }
+            
+            function createGrowthChart() {
+                const ctx = document.getElementById('growthChart').getContext('2d');
+                if(growthChartInstance) growthChartInstance.destroy();
+                growthChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Dec 2023', 'Mar 2025'],
+                        datasets: [
+                            {
+                                label: 'ARR (in SAR)',
+                                data: [data.y_2023.arr, data.q1_2025.arr],
+                                backgroundColor: chartColors.primary,
+                                yAxisID: 'y',
+                            },
+                            {
+                                label: 'Total Subscriptions',
+                                data: [data.y_2023.subscriptions, data.q1_2025.subscriptions],
+                                backgroundColor: chartColors.secondary,
+                                yAxisID: 'y1',
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { type: 'linear', display: true, position: 'left', title: {display: true, text: 'ARR (SAR)'} },
+                            y1: { type: 'linear', display: true, position: 'right', grid: { drawOnChartArea: false }, title: {display: true, text: 'Subscriptions'} }
+                        },
+                        plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false } }
+                    }
+                });
+            }
+            
+             function createValuationChart() {
+                const ctx = document.getElementById('valuationChart').getContext('2d');
+                if(valuationChartInstance) valuationChartInstance.destroy();
+                valuationChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Pre-Money (Seed)', 'Post-Money (Seed)', 'Recent Valuation (2025)'],
+                        datasets: [{
+                            label: 'Valuation in SAR',
+                            data: [11200000, 13000000, 31000000],
+                            backgroundColor: [chartColors.tertiary, chartColors.primary, chartColors.secondary],
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { ticks: { callback: value => `SAR ${value/1000000}M`} } },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            function createTeamChart() {
+                 const ctx = document.getElementById('teamChart').getContext('2d');
+                if(teamChartInstance) teamChartInstance.destroy();
+                teamChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['IT', 'Sales', 'Marketing', 'Customer Success', 'Management'],
+                        datasets: [{
+                            label: '# of Employees',
+                            data: [9, 6, 3, 8, 5],
+                            backgroundColor: [
+                                'rgba(165, 130, 88, 0.8)',
+                                'rgba(51, 51, 51, 0.7)',
+                                'rgba(210, 180, 140, 0.8)',
+                                'rgba(180, 180, 180, 0.7)',
+                                'rgba(120, 100, 80, 0.8)',
+                            ],
+                            borderColor: '#FDFBF8',
+                            borderWidth: 4,
+                        }]
+                    },
+                     options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom' },
+                        }
+                    }
+                });
+            }
+
+            setupNavigation();
+            createExpensesChart();
+            createFinancialsChart();
+            createGrowthChart();
+            createValuationChart();
+            createTeamChart();
+        });
+    </script>
+</body>
+</html>
